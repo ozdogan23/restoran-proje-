@@ -1,4 +1,5 @@
 from flask import Flask
+from markupsafe import escape
 import os
 import psycopg2
 from admin import admin_bp
@@ -57,7 +58,7 @@ def menu_getir():
     html = "<html><head><meta name='viewport' content='width=device-width, initial-scale=1.0'><style>body{font-family:'Segoe UI', Tahoma, sans-serif; background-color:#121212; color:#ffffff; max-width:600px; margin:auto; padding:0; padding-bottom:50px;} .header-bar{display:flex; align-items:center; justify-content:space-between; padding:18px 20px; background-color:#1a1a1a; position:sticky; top:0; z-index:1000; border-bottom:1px solid #333;} .container{padding:25px 15px;} .bölüm-başlığı{font-size:24px; color:#ffffff; margin:0 5px 25px 5px; font-weight:900; border-left:4px solid #e65100; padding-left:10px;} .kategori-kartı{position:relative; height:150px; border-radius:10px; overflow:hidden; background-size:cover; background-position:center; display:flex; align-items:center; justify-content:center; text-decoration:none; margin-bottom:20px; box-shadow:0 8px 20px rgba(0,0,0,0.5); border:1px solid #333;} .overlay{position:absolute; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.65); z-index:1;} .kategori-metin{position:relative; z-index:2; color:white; font-size:26px; font-weight:bold; letter-spacing:1px;}</style></head><body><div class='header-bar'><a href='/' style='text-decoration:none; color:white;'>Geri</a><h2 style='margin:0;'>YENİDEN</h2><div style='width:60px;'></div></div><div class='container'><div class='bölüm-başlığı'>Kategoriler</div>"
     for kat in kategoriler:
         resim = RESIM_MAP.get(kat[0], VARSAYILAN_RESIM)
-        html += f"<a href='/kategori/{kat[0]}' class='kategori-kartı' style='background-image: url(\"{resim}\");'><div class='overlay'></div><div class='kategori-metin'>{kat[0]}</div></a>"
+        html += f"<a href='/kategori/{kat[0]}' class='kategori-kartı' style='background-image: url(\"{resim}\");'><div class='overlay'></div><div class='kategori-metin'>{escape(kat[0])}</div></a>"
     html += "</div></body></html>"
     cursor.close(); baglanti.close()
     return html
@@ -70,9 +71,9 @@ def kategori_detay(ad):
     cursor.execute("SELECT Urunler.urun_adi, Urunler.fiyat FROM Urunler INNER JOIN Kategoriler ON Urunler.kategori_id = Kategoriler.kategori_id WHERE Kategoriler.kategori_adi = %s ORDER BY Urunler.urun_adi", (ad,))
     urunler = cursor.fetchall()
     resim = RESIM_MAP.get(ad, VARSAYILAN_RESIM)
-    html = f"<html><head><meta name='viewport' content='width=device-width, initial-scale=1.0'><style>body{{font-family:'Segoe UI', sans-serif; background-color:#121212; color:#ffffff; max-width:600px; margin:auto;}} .hero-header{{position:relative; height:260px; background-image:url('{resim}'); background-size:cover; background-position:center;}} .urun-karti{{margin:15px; display:flex; justify-content:space-between; background:#1a1a1a; padding:20px; border-radius:8px; border-left:4px solid #e65100;}}</style></head><body><div class='hero-header'><h1 style='position:absolute; bottom:10px; left:20px; color:white;'>{ad}</h1></div>"
+    html = f"<html><head><meta name='viewport' content='width=device-width, initial-scale=1.0'><style>body{{font-family:'Segoe UI', sans-serif; background-color:#121212; color:#ffffff; max-width:600px; margin:auto;}} .hero-header{{position:relative; height:260px; background-image:url('{resim}'); background-size:cover; background-position:center;}} .urun-karti{{margin:15px; display:flex; justify-content:space-between; background:#1a1a1a; padding:20px; border-radius:8px; border-left:4px solid #e65100;}}</style></head><body><div class='hero-header'><h1 style='position:absolute; bottom:10px; left:20px; color:white;'>{escape(ad)}</h1></div>"
     for u in urunler:
-        html += f"<div class='urun-karti'><span>{u[0]}</span><span style='font-weight:bold; color:#e65100;'>{u[1]} TL</span></div>"
+        html += f"<div class='urun-karti'><span>{escape(u[0])}</span><span style='font-weight:bold; color:#e65100;'>{u[1]} TL</span></div>"
     html += "<a href='/menu' style='display:block; text-align:center; padding:20px; color:#e65100; text-decoration:none;'>Geri Dön</a></body></html>"
     cursor.close(); baglanti.close()
     return html

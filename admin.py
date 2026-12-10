@@ -1,10 +1,12 @@
 from flask import Blueprint, request, redirect, url_for, session
+from markupsafe import escape
 import psycopg2
 import os
 
 # 1. Blueprint tanımlaması (admin_app yerine admin_bp)
 admin_bp = Blueprint('admin', __name__, url_prefix='/admin')
-ADMIN_SIFRE = "1234"
+# Şifre koda yazılmaz; Render ayarlarındaki ADMIN_SIFRE değişkeninden okunur
+ADMIN_SIFRE = os.environ.get("ADMIN_SIFRE", "1234")
 
 # Veritabanı fonksiyonun (Render ile uyumlu)
 def veritabanina_baglan():
@@ -52,13 +54,17 @@ def admin_anasayfa():
     baglanti = veritabanina_baglan()
     cursor = baglanti.cursor()
     query = "SELECT Urunler.urun_id, Urunler.urun_adi, Urunler.fiyat, Kategoriler.kategori_adi FROM Urunler JOIN Kategoriler ON Urunler.kategori_id = Kategoriler.kategori_id"
-    if arama: query += f" WHERE Urunler.urun_adi ILIKE '%{arama}%'"
-    cursor.execute(query + " ORDER BY Urunler.urun_id")
+    params = ()
+    if arama:
+        # Arama metni SQL'e eklenmez, parametre olarak gönderilir (SQL Injection önlemi)
+        query += " WHERE Urunler.urun_adi ILIKE %s"
+        params = (f"%{arama}%",)
+    cursor.execute(query + " ORDER BY Urunler.urun_id", params)
     urunler = cursor.fetchall()
     cursor.close(); baglanti.close()
     # Linkleri url_for('admin.fonksiyon') şeklinde güncelledim
-    tablo = "".join([f"<tr><td>{u[1]}</td><td>{u[2]} TL</td><td>{u[3]}</td><td><a href='{url_for('admin.urun_duzenle', id=u[0])}'>✏️</a> | <a href='{url_for('admin.urun_sil', id=u[0])}' style='color:#ff4d4d;'>❌</a></td></tr>" for u in urunler])
-    return sayfa_yapisi(f"<h2>🛠️ Yönetim Paneli</h2><form method='GET' action='{url_for('admin.admin_anasayfa')}'><input name='q' placeholder='Ürün ara...' value='{arama}'></form><a href='{url_for('admin.urun_ekle')}' class='btn'>+ Yeni Ürün Ekle</a><table><tr><th>Ürün</th><th>Fiyat</th><th>Kat.</th><th>İşlem</th></tr>{tablo}</table><a href='{url_for('admin.admin_cikis')}' class='btn' style='background:#555;'>Oturumu Kapat</a>")
+    tablo = "".join([f"<tr><td>{escape(u[1])}</td><td>{u[2]} TL</td><td>{escape(u[3])}</td><td><a href='{url_for('admin.urun_duzenle', id=u[0])}'>✏️</a> | <a href='{url_for('admin.urun_sil', id=u[0])}' style='color:#ff4d4d;'>❌</a></td></tr>" for u in urunler])
+    return sayfa_yapisi(f"<h2>🛠️ Yönetim Paneli</h2><form method='GET' action='{url_for('admin.admin_anasayfa')}'><input name='q' placeholder='Ürün ara...' value='{escape(arama)}'></form><a href='{url_for('admin.urun_ekle')}' class='btn'>+ Yeni Ürün Ekle</a><table><tr><th>Ürün</th><th>Fiyat</th><th>Kat.</th><th>İşlem</th></tr>{tablo}</table><a href='{url_for('admin.admin_cikis')}' class='btn' style='background:#555;'>Oturumu Kapat</a>")
 
 @admin_bp.route('/ekle', methods=['GET', 'POST'])
 def urun_ekle():
@@ -73,7 +79,7 @@ def urun_ekle():
     cursor.execute("SELECT kategori_id, kategori_adi FROM Kategoriler")
     kategoriler = cursor.fetchall()
     cursor.close(); baglanti.close()
-    opts = "".join([f'<option value="{k[0]}">{k[1]}</option>' for k in kategoriler])
+    opts = "".join([f'<option value="{k[0]}">{escape(k[1])}</option>' for k in kategoriler])
     return sayfa_yapisi(f"<form method='POST'><h3>Yeni Ürün Ekle</h3><input name='ad' placeholder='Ürün Adı' required><input name='fiyat' placeholder='Fiyat' required><select name='kategori_id'>{opts}</select><button type='submit'>Kaydet</button></form>")
 
 @admin_bp.route('/duzenle/<int:id>', methods=['GET', 'POST'])
@@ -87,7 +93,7 @@ def urun_duzenle(id):
     cursor.execute("SELECT urun_adi, fiyat FROM Urunler WHERE urun_id=%s", (id,))
     u = cursor.fetchone()
     cursor.close(); baglanti.close()
-    return sayfa_yapisi(f"<form method='POST'><h3>Düzenle</h3><input name='ad' value='{u[0]}' required><input name='fiyat' value='{u[1]}' required><button type='submit'>Güncelle</button></form>")
+    return sayfa_yapisi(f"<form method='POST'><h3>Düzenle</h3><input name='ad' value='{escape(u[0])}' required><input name='fiyat' value='{u[1]}' required><button type='submit'>Güncelle</button></form>")
 
 @admin_bp.route('/sil/<int:id>')
 def urun_sil(id):

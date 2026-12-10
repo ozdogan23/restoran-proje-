@@ -1,0 +1,20 @@
+# Render "Blueprint" dosyası: yalnızca web servisini oluşturur.
+# Veritabanı Supabase'de durur (Render'da hesap başına tek ücretsiz veritabanı var).
+# DATABASE_URL değerini Render, kurulum sırasında sizden ister.
+
+services:
+  - type: web
+    name: yeniden-restoran
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn restoran:app --workers 2 --bind 0.0.0.0:$PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      - key: DATABASE_URL
+        sync: false              # Supabase "Session pooler" bağlantı adresi
+      - key: FLASK_SECRET_KEY
+        generateValue: true
+      - key: ADMIN_SIFRE
+        sync: false              # /admin giriş şifresi
